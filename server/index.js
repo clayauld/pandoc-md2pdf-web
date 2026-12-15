@@ -33,6 +33,7 @@ require('dotenv').config();
 
 const { parseTtl, parseTrustProxy } = require('./config');
 const meetingNotesRouter = require('./meeting_notes');
+const { parseTtl, sanitizeBaseName, stripTrailingDelimiters, collapseUnderscores } = require('./utils');
 
 const app = express();
 const TRUST_PROXY = parseTrustProxy(process.env.TRUST_PROXY);
@@ -111,65 +112,6 @@ const upload = multer({
     cb(new Error('Only .md files are allowed'));
   },
 });
-
-const MAX_FILE_NAME_LENGTH = 255;
-
-function sanitizeBaseName(name) {
-  // Ensure name is a string, truncate to a reasonable length (e.g., 255)
-  name = typeof name === 'string' ? name : String(name);
-  if (name.length > 255) {
-    name = name.slice(0, 255);
-  }
-  // Replace any disallowed character with underscore without regex backtracking
-  let out = '';
-  for (let i = 0; i < name.length; i++) {
-    const ch = name[i];
-    const isAllowed =
-      (ch >= 'a' && ch <= 'z') ||
-      (ch >= 'A' && ch <= 'Z') ||
-      (ch >= '0' && ch <= '9') ||
-      ch === '.' || ch === '_' || ch === '-';
-    out += isAllowed ? ch : '_';
-  }
-  return out;
-}
-
-function stripTrailingDelimiters(name) {
-  name = typeof name === 'string' ? name : String(name);
-  // Remove trailing underscores, dots, or hyphens from a base filename
-  let end = name.length;
-  while (end > 0) {
-    const ch = name.charAt(end - 1);
-    if (ch === '_' || ch === '-' || ch === '.') {
-      end--;
-    } else {
-      break;
-    }
-  }
-  return name.slice(0, end);
-}
-function collapseUnderscores(name) {
-  // Ensure string input and cap effective length
-  name = typeof name === 'string' ? name : String(name);
-  if (!Number.isSafeInteger(name.length) || name.length > MAX_FILE_NAME_LENGTH) {
-    name = name.slice(0, MAX_FILE_NAME_LENGTH);
-  }
-  // Collapse multiple underscores into a single underscore without regex
-  let out = '';
-  let prevUnderscore = false;
-  const max = Math.min(name.length, MAX_FILE_NAME_LENGTH);
-  for (let i = 0; i < max; i++) {
-    const ch = name[i];
-    if (ch === '_') {
-      if (!prevUnderscore) out += '_';
-      prevUnderscore = true;
-    } else {
-      out += ch;
-      prevUnderscore = false;
-    }
-  }
-  return out;
-}
 
 // Custom filter directory path
 const CUSTOM_FILTER_DIR = path.join(__dirname, 'tmp', 'custom-filters');
