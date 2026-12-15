@@ -602,6 +602,12 @@ You can customize the application behavior using environment variables:
 `NODE_ENV`
 : **Default**: `production` - Set to `development` for verbose logging
 
+`HISTORY_TTL`
+: **Default**: `1h` - How long conversion history and generated PDFs are retained before cleanup. Supports `m` (minutes), `h` (hours), `d` (days), `w` (weeks), `M` (months, ~30 days each — note `m` vs `M` is case-sensitive), or `0` to disable expiration (e.g., `24h`, `7d`, `3M`)
+
+`TRUST_PROXY`
+: **Default**: `false` - Express `trust proxy` setting when running behind a reverse proxy (Caddy, Nginx, Traefik). Set to `1` for a single reverse proxy hop (fixes `express-rate-limit` `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR`), or a keyword/CIDR such as `loopback` or `172.16.0.0/12`. Avoid `true`, which trusts all proxies and triggers `ERR_ERL_PERMISSIVE_TRUST_PROXY`
+
 **Example: Running on a different port**
 
 ```bash

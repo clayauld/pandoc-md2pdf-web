@@ -31,9 +31,12 @@ const filterLimiter = rateLimit({
 
 require('dotenv').config();
 
+const { parseTtl, parseTrustProxy } = require('./config');
 const meetingNotesRouter = require('./meeting_notes');
 
 const app = express();
+const TRUST_PROXY = parseTrustProxy(process.env.TRUST_PROXY);
+app.set('trust proxy', TRUST_PROXY);
 const PORT = process.env.PORT || 8080;
 
 // History of recent conversions
@@ -76,22 +79,6 @@ async function saveHistory(updateFn) {
 }
 
 loadHistory().catch(err => console.error('Initialization failed:', err));
-
-function parseTtl(ttl) {
-  if (!ttl) return 3600 * 1000; // Default: 1 hour
-  const unit = ttl.slice(-1).toLowerCase();
-  const value = parseInt(ttl.slice(0, -1), 10);
-  if (isNaN(value)) return 3600 * 1000;
-
-  switch (unit) {
-    case 'm': return value * 60 * 1000;
-    case 'h': return value * 3600 * 1000;
-    case 'd': return value * 24 * 3600 * 1000;
-    case 'w': return value * 7 * 24 * 3600 * 1000;
-    case 'M': return value * 30 * 24 * 3600 * 1000; // Approx. 30 days
-    default: return 3600 * 1000;
-  }
-}
 
 // Time to keep history and files, in milliseconds.
 const HISTORY_EXPIRATION_MS = parseTtl(process.env.HISTORY_TTL);
@@ -753,6 +740,7 @@ app.get('/healthz', (req, res) => res.json({ ok: true }));
 
 app.listen(PORT, () => {
   console.log(`Server listening on http://0.0.0.0:${PORT}`);
+  console.log(`[config] HISTORY_TTL=${process.env.HISTORY_TTL || '(default 1h)'} -> ${HISTORY_EXPIRATION_MS}ms, trust proxy=${JSON.stringify(TRUST_PROXY)}`);
 });
 
 // Cleanup interval
